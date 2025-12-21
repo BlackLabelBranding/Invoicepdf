@@ -8,6 +8,7 @@ export const ContractContents = ({
   grandTotal,
 }) => {
   const {
+    documentType,
     clientName,
     clientAddress,
     clientPhone,
@@ -21,15 +22,20 @@ export const ContractContents = ({
   } = projectInfo || {};
 
   const safeDate = date ? new Date(date) : new Date();
+  const docTitle = (documentType || 'PROPOSAL').toUpperCase();
+
   const downPct = parseFloat(paymentDown) || 0;
-  const completionPct = parseFloat(paymentCompletion) || (downPct ? Math.max(0, 100 - downPct) : 100);
+  const completionPct =
+    parseFloat(paymentCompletion) ||
+    (downPct ? Math.max(0, 100 - downPct) : 100);
 
   const downPaymentAmount = grandTotal * (downPct / 100);
   const completionPaymentAmount = grandTotal * (completionPct / 100);
 
-  const businessTitle = businessProfile?.businessName || 'Proposal Generator';
+  const businessTitle = businessProfile?.businessName || 'Document Generator';
   const businessTagline = businessProfile?.tagline || '';
   const contactLines = businessProfile?.contactLines || [];
+  const footerTagline = businessProfile?.footerTagline || 'Designed with Black Label Branding';
 
   return (
     <div className="bg-white text-black p-[1in] relative min-h-[11in]" style={{ fontFamily: 'sans-serif' }}>
@@ -44,7 +50,6 @@ export const ContractContents = ({
         </div>
       ) : null}
 
-      {/* Content Layer */}
       <div className="relative z-10">
         <header className="flex justify-between items-start pb-8 border-b mb-8">
           <div>
@@ -60,23 +65,14 @@ export const ContractContents = ({
                 {businessTagline ? <div className="text-sm text-gray-600">{businessTagline}</div> : null}
               </div>
             )}
-
-            {businessTagline && businessProfile?.logoUrl ? (
-              <p className="text-sm text-gray-600 -mt-2 mb-2">{businessTagline}</p>
-            ) : null}
-
             {contactLines.map((line, idx) => (
               <p key={idx} className="text-sm text-gray-600">{line}</p>
             ))}
           </div>
 
           <div className="text-right">
-            <h1 className="text-3xl font-bold text-gray-800">
-              {businessTypeConfig?.label?.toUpperCase() || 'SERVICE PROPOSAL'}
-            </h1>
-            <p className="text-sm text-gray-600">
-              Date: {safeDate.toLocaleDateString()}
-            </p>
+            <h1 className="text-3xl font-bold text-gray-800">{docTitle}</h1>
+            <p className="text-sm text-gray-600">Date: {safeDate.toLocaleDateString()}</p>
           </div>
         </header>
 
@@ -97,7 +93,7 @@ export const ContractContents = ({
         </section>
 
         <section className="mb-8">
-          <h2 className="text-xl font-bold bg-gray-100 text-gray-800 p-2 rounded-t-md">SCOPE OF WORK</h2>
+          <h2 className="text-xl font-bold bg-gray-100 text-gray-800 p-2 rounded-t-md">LINE ITEMS</h2>
           <table className="w-full text-sm border-collapse border border-gray-300">
             <thead className="bg-gray-50">
               <tr>
@@ -138,7 +134,7 @@ export const ContractContents = ({
         <section className="grid grid-cols-1 sm:grid-cols-2 gap-8 mb-8 text-gray-800">
           <div>
             <h2 className="font-bold mb-2 text-gray-700">DETAILS</h2>
-            <p><strong>Proposal Type:</strong> {businessTypeConfig?.label || 'Service Proposal'}</p>
+            <p><strong>Document Type:</strong> {documentType || 'Proposal'}</p>
             <p><strong>Job:</strong> {projectName || 'As described above'}</p>
           </div>
 
@@ -157,13 +153,9 @@ export const ContractContents = ({
         ) : null}
 
         <footer className="text-center text-xs text-gray-500 pt-8 border-t mt-8 break-inside-avoid">
-          <p>Thank you for your business! This proposal is valid for 30 days unless otherwise stated.</p>
-          <p>Acceptance of this proposal signifies agreement to the terms and conditions outlined.</p>
-
-          {/* Upsell line (great for your free tool) */}
-          <p className="mt-2 text-gray-400">
-            Designed with Black Label Branding
-          </p>
+          <p>Thank you for your business! This document is valid for 30 days unless otherwise stated.</p>
+          <p>Acceptance signifies agreement to the terms and conditions outlined.</p>
+          <p className="mt-2 text-gray-400">{footerTagline}</p>
         </footer>
       </div>
     </div>
