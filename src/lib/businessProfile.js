@@ -1,34 +1,27 @@
 import { DEFAULT_BUSINESS_TYPE } from './businessTypes';
 
-const STORAGE_KEY = 'pdfgen_businessProfile_v1';
-
 export const defaultBusinessProfile = {
-  businessType: DEFAULT_BUSINESS_TYPE,
-  businessName: 'Your Business Name',
-  tagline: 'Professional Services',
-  // You can paste a hosted URL here (Supabase, Cloudinary, etc.) or upload in Vercel later.
-  logoUrl: '',
-  watermarkUrl: '',
-  contactLines: [
-    'City, State',
-    '(555) 555-5555',
-  ],
+  businessType: 'generic',                 // use a generic template
+  businessName: 'Proposal Generator',      // NOT a business name
+  tagline: 'Create an estimate and download a PDF',
+
+  // Black Label watermark (use your portal-safe hosted logo)
+  logoUrl: '',                             // keep header clean (optional)
+  watermarkUrl: 'PUT_BLACK_LABEL_LOGO_URL_HERE',
+
+  contactLines: [],
   filenamePrefix: 'Proposal',
+
+  // Upsell/footer
+  footerTagline: 'Designed with Black Label Branding',
 };
 
 export function loadBusinessProfile() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return defaultBusinessProfile;
-    const parsed = JSON.parse(raw);
-    return { ...defaultBusinessProfile, ...parsed };
-  } catch {
-    return defaultBusinessProfile;
-  }
+  return defaultBusinessProfile;
 }
 
-export function saveBusinessProfile(profile) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
+export function saveBusinessProfile() {
+  // no-op for the free tool
 }
 
 export function sanitizeFilePart(value) {
