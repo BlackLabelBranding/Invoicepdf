@@ -1,40 +1,79 @@
-// Business type schemas for the PDF generator.
-// We’re shipping Lawn Care first (ASAP). This structure makes it easy to add more.
+export const DEFAULT_BUSINESS_TYPE = 'generic';
 
 export const BUSINESS_TYPES = {
-  lawn_care: {
-    label: 'Lawn Care',
-    unitOptions: [
-      'Per Cut',
-      'Per Visit',
-      'Per Hour',
-      'Square Foot',
-      'Linear Foot',
-      'Pieces',
-    ],
+  generic: {
+    key: 'generic',
+    label: 'General Service Proposal',
+    unitOptions: ['Flat Rate', 'Per Hour', 'Per Visit', 'Per Item', 'Per Sq Ft'],
     fields: {
-      // Required
-      projectName: { label: 'Job Name *', kind: 'text', required: true, placeholder: 'e.g., Weekly Lawn Service' },
-      clientName: { label: 'Client Name *', kind: 'text', required: true, placeholder: 'Enter client name' },
-      clientAddress: { label: 'Service Address *', kind: 'textarea', required: true, placeholder: 'Enter service address', rows: 1 },
+      projectName: {
+        label: 'Job Name',
+        placeholder: 'e.g., Service Proposal',
+        required: true,
+        kind: 'text',
+      },
+      clientName: {
+        label: 'Client Name',
+        placeholder: 'Enter client name',
+        required: true,
+        kind: 'text',
+      },
+      clientAddress: {
+        label: 'Service Address',
+        placeholder: 'Enter service address',
+        required: true,
+        kind: 'textarea',
+        rows: 2,
+      },
 
-      // Common lawn-care specifics
-      serviceFrequency: { label: 'Service Frequency', kind: 'text', required: false, placeholder: 'e.g., Weekly / Bi-weekly' },
-      lawnSize: { label: 'Lawn Size', kind: 'text', required: false, placeholder: 'e.g., Small / Medium / Large or Sq Ft' },
-      startDate: { label: 'Start Date', kind: 'date', required: false },
-      endDate: { label: 'End Date', kind: 'date', required: false },
+      // Optional generic details
+      clientPhone: {
+        label: 'Client Phone',
+        placeholder: 'e.g., (217) 555-1234',
+        required: false,
+        kind: 'text',
+      },
+      clientEmail: {
+        label: 'Client Email',
+        placeholder: 'e.g., name@email.com',
+        required: false,
+        kind: 'text',
+      },
+      projectAddress: {
+        label: 'Alternate Job Address',
+        placeholder: 'If different from service address',
+        required: false,
+        kind: 'textarea',
+        rows: 2,
+      },
 
-      // Payments
-      paymentDown: { label: 'Deposit %', kind: 'number', required: false, placeholder: 'Down %' },
-      paymentCompletion: { label: 'Balance Due %', kind: 'number', required: false, placeholder: 'On completion %' },
+      // Payment
+      paymentDown: {
+        label: 'Deposit %',
+        placeholder: 'Down %',
+        required: false,
+        kind: 'number',
+      },
+      paymentCompletion: {
+        label: 'Balance %',
+        placeholder: 'On completion %',
+        required: false,
+        kind: 'number',
+      },
 
-      // Notes
-      notes: { label: 'Notes', kind: 'textarea', required: false, placeholder: 'Add any notes here...', rows: 2 },
+      notes: {
+        label: 'Notes',
+        placeholder: 'Add any notes here...',
+        required: false,
+        kind: 'textarea',
+        rows: 4,
+      },
 
-      // Meta
-      date: { label: 'Proposal Date', kind: 'date', required: false },
+      date: {
+        label: 'Proposal Date',
+        required: true,
+        kind: 'date',
+      },
     },
   },
 };
-
-export const DEFAULT_BUSINESS_TYPE = 'lawn_care';
