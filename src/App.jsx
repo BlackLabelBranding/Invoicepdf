@@ -24,7 +24,6 @@ const buildInitialProjectInfo = (typeConfig) => {
     info[k] = '';
   });
 
-  // Default date fields
   if ('date' in info) info.date = new Date().toISOString().split('T')[0];
 
   // Default select fields to first option
@@ -57,20 +56,13 @@ function App() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
-  // Rebuild form fields if business type changes (keep matching keys where possible)
   useEffect(() => {
     setProjectInfo((prev) => {
-      const nextBase = buildInitialProjectInfo(businessTypeConfig);
+      const base = buildInitialProjectInfo(businessTypeConfig);
+      const merged = { ...base, ...prev };
+      if ('date' in merged) merged.date = merged.date || new Date().toISOString().split('T')[0];
 
-      // Keep previously entered values when possible
-      const merged = { ...nextBase, ...prev };
-
-      // Re-apply date default if blank/invalid
-      if ('date' in merged) {
-        merged.date = merged.date || new Date().toISOString().split('T')[0];
-      }
-
-      // Ensure select fields always have a valid option
+      // Ensure select fields always valid
       Object.entries(businessTypeConfig?.fields || {}).forEach(([k, def]) => {
         if (def?.kind === 'select' && Array.isArray(def.options) && def.options.length > 0) {
           if (!def.options.includes(merged[k])) merged[k] = def.options[0];
@@ -80,7 +72,7 @@ function App() {
       return merged;
     });
 
-    // Also ensure line item unit matches current template options
+    // Ensure unit stays valid after type change
     setLineItems((prev) =>
       (prev || []).map((it) => ({
         ...it,
@@ -94,43 +86,31 @@ function App() {
     const newId = lineItems.length > 0 ? Math.max(...lineItems.map((item) => item.id)) + 1 : 1;
     setLineItems([
       ...lineItems,
-      {
-        id: newId,
-        description: '',
-        quantity: '',
-        unit: unitOptions[0] || 'Flat Rate',
-        unitPrice: '',
-        total: 0,
-      },
+      { id: newId, description: '', quantity: '', unit: unitOptions[0] || 'Flat Rate', unitPrice: '', total: 0 },
     ]);
   };
 
   const removeLineItem = (id) => {
-    if (lineItems.length > 1) {
-      setLineItems(lineItems.filter((item) => item.id !== id));
-    }
+    if (lineItems.length > 1) setLineItems(lineItems.filter((item) => item.id !== id));
   };
 
   const updateLineItem = (id, field, value) => {
     setLineItems(
       lineItems.map((item) => {
-        if (item.id === id) {
-          const updatedItem = { ...item, [field]: value };
-          if (field === 'quantity' || field === 'unitPrice') {
-            const quantity = parseFloat(updatedItem.quantity) || 0;
-            const unitPrice = parseFloat(updatedItem.unitPrice) || 0;
-            updatedItem.total = quantity * unitPrice;
-          }
-          return updatedItem;
+        if (item.id !== id) return item;
+
+        const updated = { ...item, [field]: value };
+        if (field === 'quantity' || field === 'unitPrice') {
+          const q = parseFloat(updated.quantity) || 0;
+          const p = parseFloat(updated.unitPrice) || 0;
+          updated.total = q * p;
         }
-        return item;
+        return updated;
       })
     );
   };
 
-  const calculateGrandTotal = () => {
-    return lineItems.reduce((sum, item) => sum + (item.total || 0), 0);
-  };
+  const calculateGrandTotal = () => lineItems.reduce((sum, item) => sum + (item.total || 0), 0);
 
   const handlePreviewClick = () => {
     const requiredKeys = Object.entries(businessTypeConfig?.fields || {})
@@ -165,42 +145,29 @@ function App() {
     setIsGenerating(true);
 
     try {
-      await generateContractPDF(element, projectInfo, businessProfile);
+      // ✅ Updated: returns blob + filename and forces download (mobile-safe)
+      const { filename } = await generateContractPDF(element, projectInfo, businessProfile);
 
+      // Save history (optional)
       const grandTotal = calculateGrandTotal();
-      const contractData = {
-        projectInfo,
-        lineItems,
-        grandTotal,
-        generatedAt: new Date().toISOString(),
-      };
-
+      const contractData = { projectInfo, lineItems, grandTotal, generatedAt: new Date().toISOString() };
       const existingContracts = JSON.parse(localStorage.getItem('pdfgen_contracts_v1') || '[]');
       existingContracts.push(contractData);
       localStorage.setItem('pdfgen_contracts_v1', JSON.stringify(existingContracts));
 
       toast({
         title: 'PDF Generated! 📄',
-        description: 'Your document has been successfully downloaded.',
+        description: filename ? `Downloaded: ${filename}` : 'Your document has been downloaded.',
       });
 
       setIsPreviewOpen(false);
       setProjectInfo(buildInitialProjectInfo(businessTypeConfig));
-      setLineItems([
-        {
-          id: 1,
-          description: '',
-          quantity: '',
-          unit: unitOptions[0] || 'Flat Rate',
-          unitPrice: '',
-          total: 0,
-        },
-      ]);
+      setLineItems([{ id: 1, description: '', quantity: '', unit: unitOptions[0] || 'Flat Rate', unitPrice: '', total: 0 }]);
     } catch (error) {
       console.error('PDF generation error:', error);
       toast({
         title: 'Error Generating PDF',
-        description: 'An unexpected error occurred. Please try again.',
+        description: error?.message || 'An unexpected error occurred. Please try again.',
         variant: 'destructive',
       });
     } finally {
@@ -212,43 +179,38 @@ function App() {
     <>
       <Helmet>
         <title>{businessProfile?.businessName || 'Proposal Generator'}</title>
-        <meta
-          name="description"
-          content={`PDF document generator powered by Black Label Branding.`}
-        />
+        <meta name="description" content="PDF document generator powered by Black Label Branding." />
       </Helmet>
 
       <div className="min-h-screen mobile-padding py-8">
         <div className="max-w-5xl mx-auto space-y-8">
-          <motion.header
-            initial={{ opacity: 0, y: -30 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="text-center space-y-2"
-          >
+          <motion.header initial={{ opacity: 0, y: -30 }} animate={{ opacity: 1, y: 0 }} className="text-center space-y-2">
             <div className="flex items-center justify-center gap-3 flex-wrap">
               {businessProfile?.logoUrl ? (
                 <div className="inline-block floating-animation">
-                  <img
-                    alt={`${businessProfile?.businessName || 'Business'} Logo`}
-                    className="h-16 mx-auto object-contain"
-                    src={businessProfile.logoUrl}
-                  />
+                  <img alt={`${businessProfile?.businessName || 'Business'} Logo`} className="h-16 mx-auto object-contain" src={businessProfile.logoUrl} />
                 </div>
               ) : null}
 
-              {/* Keep this if you want settings available; if you later want free tool locked, remove it */}
+              {/* ✅ LOCKED SAVE: users cannot change logo/watermark/contactLines/etc */}
               <BusinessSettings
                 profile={businessProfile}
                 onSave={(p) => {
-                  setBusinessProfile(p);
-                  saveBusinessProfile(p);
+                  const locked = {
+                    ...p,
+                    logoUrl: businessProfile.logoUrl,
+                    watermarkUrl: businessProfile.watermarkUrl,
+                    contactLines: businessProfile.contactLines,
+                    footerTagline: businessProfile.footerTagline,
+                    filenamePrefix: businessProfile.filenamePrefix,
+                  };
+                  setBusinessProfile(locked);
+                  saveBusinessProfile(locked);
                 }}
               />
             </div>
 
-            <h1 className="text-4xl font-bold gradient-text">
-              {businessProfile?.businessName || 'Proposal Generator'}
-            </h1>
+            <h1 className="text-4xl font-bold gradient-text">{businessProfile?.businessName || 'Proposal Generator'}</h1>
             <p className="text-muted-foreground">
               {businessProfile?.tagline || 'Create a quote, estimate, proposal, or invoice and download as PDF.'}
             </p>
@@ -270,19 +232,16 @@ function App() {
 
                   const colSpan = isNotes ? 'lg:col-span-3' : isAddress ? 'lg:col-span-2' : '';
                   const value = projectInfo?.[key] ?? '';
-
                   const onChange = (v) => setProjectInfo({ ...projectInfo, [key]: v });
 
-                  // Payment terms as combined row
+                  // Combined payment row
                   if (key === 'paymentDown') {
                     return (
                       <div key={key} className={`space-y-2 ${colSpan}`}>
                         <Label>
                           Payment Agreement
-                          {(businessTypeConfig?.fields?.paymentDown?.required ||
-                            businessTypeConfig?.fields?.paymentCompletion?.required) ? ' *' : ''}
+                          {(businessTypeConfig?.fields?.paymentDown?.required || businessTypeConfig?.fields?.paymentCompletion?.required) ? ' *' : ''}
                         </Label>
-
                         <div className="flex items-center gap-2">
                           <Input
                             type="number"
@@ -294,16 +253,13 @@ function App() {
                           <Input
                             type="number"
                             value={projectInfo?.paymentCompletion ?? ''}
-                            onChange={(e) =>
-                              setProjectInfo({ ...projectInfo, paymentCompletion: e.target.value })
-                            }
+                            onChange={(e) => setProjectInfo({ ...projectInfo, paymentCompletion: e.target.value })}
                             placeholder={businessTypeConfig?.fields?.paymentCompletion?.placeholder || 'Balance %'}
                           />
                         </div>
                       </div>
                     );
                   }
-
                   if (key === 'paymentCompletion') return null;
 
                   return (
@@ -396,10 +352,7 @@ function App() {
 
                         <div className="md:col-span-2 space-y-2">
                           <Label>Unit</Label>
-                          <Select
-                            value={item.unit}
-                            onValueChange={(value) => updateLineItem(item.id, 'unit', value)}
-                          >
+                          <Select value={item.unit} onValueChange={(v) => updateLineItem(item.id, 'unit', v)}>
                             <SelectTrigger>
                               <SelectValue placeholder="Select unit" />
                             </SelectTrigger>
@@ -451,21 +404,14 @@ function App() {
                 <div className="flex justify-end">
                   <div className="text-right">
                     <p className="text-sm text-muted-foreground">Grand Total</p>
-                    <p className="text-3xl font-bold text-primary">
-                      ${calculateGrandTotal().toFixed(2)}
-                    </p>
+                    <p className="text-3xl font-bold text-primary">${calculateGrandTotal().toFixed(2)}</p>
                   </div>
                 </div>
               </div>
             </Card>
           </motion.div>
 
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.3 }}
-            className="text-center"
-          >
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }} className="text-center">
             <Button
               onClick={handlePreviewClick}
               disabled={isGenerating}
