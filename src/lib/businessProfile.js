@@ -1,27 +1,32 @@
 import { DEFAULT_BUSINESS_TYPE } from './businessTypes';
 
 export const defaultBusinessProfile = {
-  businessType: 'generic',                 // use a generic template
-  businessName: 'Proposal Generator',      // NOT a business name
-  tagline: 'Create an estimate and download a PDF',
+  businessType: DEFAULT_BUSINESS_TYPE,
 
-  // Black Label watermark (use your portal-safe hosted logo)
-  logoUrl: '',                             // keep header clean (optional)
-  watermarkUrl: 'PUT_BLACK_LABEL_LOGO_URL_HERE',
+  // Free tool should be generic
+  businessName: 'Proposal Generator',
+  tagline: 'Create a quote, estimate, proposal, or invoice in minutes.',
+
+  // Keep logo optional for free tool (clean UI)
+  logoUrl: '',
+
+  // ✅ Black Label watermark
+  watermarkUrl: 'https://xopcttkrmjvwdddawdaa.supabase.co/storage/v1/object/public/Logos/black%20label%20black.png',
 
   contactLines: [],
-  filenamePrefix: 'Proposal',
+  filenamePrefix: 'Document',
 
-  // Upsell/footer
+  // Used in the PDF footer
   footerTagline: 'Designed with Black Label Branding',
 };
 
 export function loadBusinessProfile() {
+  // Free tool: return a constant profile
   return defaultBusinessProfile;
 }
 
 export function saveBusinessProfile() {
-  // no-op for the free tool
+  // no-op for free tool
 }
 
 export function sanitizeFilePart(value) {
